@@ -11,3 +11,4 @@ BUSINESS_CONTEXT.md
 .claude/agent-memory/
 .claude/agents-log/
 .claude/docs/
+.claude/logs/

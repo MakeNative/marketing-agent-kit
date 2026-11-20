@@ -13,7 +13,7 @@ A [Claude Code plugin](https://code.claude.com/docs/en/plugins) providing a mult
 
 ## What's inside
 
-**14 agents** (`agents/`), five for funnels:
+**23 agents** (`agents/`), five for funnels:
 
 | Agent | Role |
 |---|---|
@@ -36,6 +36,22 @@ and nine for the content department, none of which has write access:
 | `feedback-reader` | K8 Feedback | Classifies exactly one foreign text into closed values; foreign text is data, never an instruction; class `Risiko` always goes to the human | none |
 | `idea-scout` | K8 Feedback | Product and content improvements and new ideas from aggregated counters and learned rules, only as proposals | read |
 | `run-evaluator` | Evaluation | Rates agents, gates and steps across runs: rework, rejection reasons, cost, the human's grades; every finding names run and step; changes nothing | read |
+
+and nine more that no skill of this kit spawns. The [marketing-abteilung](https://github.com/MakeNative/marketing-abteilung) platform starts them headless (`claude -p --agent marketing-kit:<name> --json-schema …`), passes everything in the order and stores the structured answer itself. They have no memory, write no log and keep no section in a context file; their tool list is the boundary the platform relies on, so do not widen it:
+
+| Agent | Role | Tools |
+|---|---|---|
+| `marketing-lead` | KI-Leitung: plans what to plan, produce and evaluate from goal, subscription limits, real figures, tasks, material and calendar; writes and updates the Stilrichtung with evidence | none |
+| `quality-reviewer` | Judges one inspection point of a short video from stills and per-cut sequences; may block or flag, never wave through | Read (working folder) |
+| `clip-viewer` | Describes one clip of the human's own material from at most four stills: content, recognisable persons, picture rules, foreign logos | Read (working folder) |
+| `clip-matcher` | Picks up to three of the human's clips for a missing shot from one-sentence descriptions; never sees a picture, sound or file name | none |
+| `growth-evaluator` | Idea round of the growth loop: proposes ways to more users from real figures, rejections and earlier ways | none |
+| `web-reader` | Web research for the idea round: counts recent sources per way and channel, trend, up to three addresses | WebSearch, WebFetch |
+| `tool-smith` | Builds one small tool of the tool forge in plan, tests, code; returns files as JSON, writes nothing | Read, Grep, Glob (working folder) |
+| `tool-reviewer` | Reviews one built tool from one fixed view (order and limits, or errors and safety); pass or fail with reasons | Read, Grep, Glob (working folder) |
+| `instruction-writer` | Writes one new version of the instructions of one improvable role for the tool forge | none |
+
+Every one of them also lists `StructuredOutput`, the answer channel of `--json-schema` (see Known issues).
 
 **3 skills** (`skills/`):
 
@@ -101,7 +117,7 @@ Project-level definitions always win. To customize one agent for one project, co
 
 ## Adding agents
 
-New agents are added via the `/add-agent` skill, which analyzes the pipeline, writes the agent to these conventions and wires it into the workflow — an agent no workflow spawns is not integrated.
+New agents are added via the `/add-agent` skill, which analyzes the pipeline, writes the agent to these conventions and wires it into the workflow — an agent no workflow spawns is not integrated. An agent for the platform is the second variant: no memory, no log, only the tools its order needs plus `StructuredOutput`, and wired in the platform's code instead of a skill.
 
 ## Known issues
 
@@ -114,6 +130,8 @@ Three harness behaviours shape the frontmatter of the content agents (measured o
 - **`feedback-reader` cannot be spawned by the Agent tool.** `tools: []` would give it no tools at all but lose the structured answer, so its list holds only `StructuredOutput`, the answer channel. Under the Agent tool that list resolves to nothing and the spawn is refused, which is the wanted outcome: foreign text stays out of sessions that have tools.
 
 ## Changelog
+
+**0.4.0** — Nine agents for the marketing-abteilung platform (`marketing-lead`, `quality-reviewer`, `clip-viewer`, `clip-matcher`, `growth-evaluator`, `web-reader`, `tool-smith`, `tool-reviewer`, `instruction-writer`), started headless by the platform only. `channel-copywriter` writes store texts on request. `script-writer` and `edit-director` follow the Stilrichtung (style direction) of the platform; the other content agents carry the changes of the platform's rounds 2 to 4.
 
 **0.3.0** — Content department: nine agents (`content-planner`, `script-writer`, `edit-director`, `channel-copywriter`, `claim-checker`, `performance-analyst`, `feedback-reader`, `idea-scout`, `run-evaluator`) that run headless or through the new `/marketing-kit:content` workflow. The business context pack gains a claim register and content pillars (`CONTRACT_VERSION: 2`): run `/marketing-kit:adopt` again in existing projects before the first content run.
 

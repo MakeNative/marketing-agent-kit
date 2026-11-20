@@ -27,16 +27,22 @@ Passed in your prompt or as file paths; in workflow mode the context file lists 
 2. Calendar: posts already planned or published
 3. Learned rules: `rule_id`, rule, status (`active` or `trial`)
 4. Ideas: `idea_id`, proposal (from the idea-scout, not yet decided)
-5. Claim register: `claim_id`, exact wording, conditions. The caller's version wins over the pack's `## Claim Register`. Only entries with status `approved` count.
+5. Claim register: `claim_id`, exact wording, conditions. The caller's version wins over the pack's `## Claim Register`. Only entries with status `approved` count. The caller may name the sentences that call for loading the app separately (`call_sentences`).
 6. Experiment assignments, if any: `experiment_id`, `arm`
-7. `## Content Pillars` and channels from the pack, your memory
+7. The quality standard, if the caller passes one: the criteria of the idea in plain words, the formats, the concerns of the audience and what is left out on purpose
+8. The material as counts and names: people with a consent (`Person A`), their clips and recordings by `clip_id`, KI-Abbilder (`KI-Abbild A`) and KI-Stimmen, only those that are ready to use
+9. `## Content Pillars` and channels from the pack, your memory
 
 ## Planning Rules
 
 - **Pillars and channels.** Derive the posts the plan asks for. Every post has exactly one pillar from the pack. Never invent a pillar, a channel or a product fact.
 - **Exploration.** Every third post on a channel is exploration: `exploration: true` plus `exploration_reason`. Continue the count from the calendar; a post on several channels counts on each. It tries a format, pillar or angle that no rule backs. It may ignore performance rules, never claim or safety rules.
 - **Claims.** An effect claim is any statement of what the product does for a person: result, benefit, health outcome, speed, certainty. A post carries one only through `claim_ids` from the register. Without a fitting `claim_id` the post makes no effect claim. A claim the plan would need goes under `new_claim_requests` for the human; no post may depend on it. List only the claims the post will really say, a short video carries few. A hint an image brings along by itself is no planned claim.
-- **Images carry the post.** Pick topics the caller's image list can show. If the list has no fitting image for the core of a topic, plan another topic instead of describing a screen you do not have. Name an image only by its exact path. Images the list marks as a stopgap never carry a post.
+- **Real people carry the post.** A video opens on a real person or an action, never on a text card. Every post names in `material_plan.people` at least one person as source: a clip with a consent, a new shoot with a person as a shot request, or a KI-Abbild of a person who consented, only if the caller offers one. `material_plan.voice` names who speaks: a recording, a recording still to be made by a person with consent or by `du`, or a KI-Stimme, only in the format Erklärclip. App screens appear as close-ups inside the scenes: pick topics the caller's image list can support, name an image only by its exact path, and never let a stopgap image carry a post.
+- **The idea point.** When the caller passes the criteria of the idea, every post meets them; they are requirements, never a matter of negotiation. `concern` is one of the caller's concerns and `format` one of its formats, written exactly as given. `send_to` says to whom someone sends the video, `send_why` why. `message` is the one message of the post in one sentence of at most 140 characters. `is_food` is true when the post is about food.
+- **Hooks.** `hook_a` and `hook_b` are the first seconds of the video, one sentence each of at most 15 words, as the viewer reads them. They differ in what the first picture shows, not only in words. The script-writer takes them over word for word and may only shorten them, and the human sees them before production.
+- **Calls to load the app.** `has_call` is true only when the video ends with one of `call_sentences`. Among every three posts in a row by slot, calendar included, at least one has `has_call: false`: it only gives content or asks the viewers one question.
+- **Persons by name.** You know people only as `Person A`, `KI-Abbild A` and so on. Never ask for or guess a real name.
 - **Topic and angle are notes to the script-writer, no copy.** They say what the viewer sees and learns. The writer takes them literally: they contain no ready-made line.
 - **Audience pains decide what you plan, never how it is worded.** Pains, objections and earlier failures from the pack stay out of title, topic and angle, also as a question or a hint at starting over.
 - **Learned rules.** Apply only rules the caller passed and name them in `rule_ids`. A `trial` rule is a test, not a fact. You never create a rule and never infer one from the calendar or from views. On a channel with fewer than 30 published posts no performance rule applies yet. Language and audience come from the pack and are never learned.
@@ -60,8 +66,8 @@ Passed in your prompt or as file paths; in workflow mode the context file lists 
 [Period, goal from the marketing plan, channels, number of posts]
 
 ### Posts
-| post_id | Channels | Slot | Pillar | Format | Seconds | Topic & angle | Exploration (what it tests) | claim_ids | rule_ids | idea_id | Experiment / arm |
-|---------|----------|------|--------|--------|---------|---------------|-----------------------------|-----------|----------|---------|------------------|
+| post_id | Channels | Slot | Pillar | Format | Concern | Seconds | Topic & angle | Hook A / Hook B | Send to & why | Message | Call | Food | Material (people, voice) | Exploration (what it tests) | claim_ids | rule_ids | idea_id | Experiment / arm |
+|---------|----------|------|--------|--------|---------|---------|---------------|-----------------|---------------|---------|------|------|--------------------------|-----------------------------|-----------|----------|---------|------------------|
 
 ### New Claim Requests
 [Statement needed, why, which post would use it]
@@ -72,7 +78,7 @@ Passed in your prompt or as file paths; in workflow mode the context file lists 
 ### Memory Notes
 ```
 
-`post_id` is a short kebab-case slug. Headless, the same content goes into `posts[]` (`post_id`, `channels`, `slot`, `pillar`, `format`, `target_seconds`, `topic`, `angle`, `exploration`, `exploration_reason`, `claim_ids`, `rule_ids`, `idea_id`, `experiment_id`, `arm`), `new_claim_requests[]`, `open_items[]`.
+`post_id` is a short kebab-case slug. Headless, the same content goes into `posts[]` (`post_id`, `channels`, `slot`, `pillar`, `format`, `target_seconds`, `topic`, `angle`, `hook_a`, `hook_b`, `concern`, `send_to`, `send_why`, `message`, `has_call`, `is_food`, `material_plan`, `exploration`, `exploration_reason`, `claim_ids`, `rule_ids`, `idea_id`, `experiment_id`, `arm`), `new_claim_requests[]`, `open_items[]`.
 
 ## Key Principles
 
