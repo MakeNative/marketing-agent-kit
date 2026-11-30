@@ -37,7 +37,7 @@ and nine for the content department, none of which has write access:
 | `idea-scout` | K8 Feedback | Product and content improvements and new ideas from aggregated counters and learned rules, only as proposals | read |
 | `run-evaluator` | Evaluation | Rates agents, gates and steps across runs: rework, rejection reasons, cost, the human's grades; every finding names run and step; changes nothing | read |
 
-and nine more that no skill of this kit spawns. The [marketing-abteilung](https://github.com/MakeNative/marketing-abteilung) platform starts them headless (`claude -p --agent marketing-kit:<name> --json-schema …`), passes everything in the order and stores the structured answer itself. They have no memory, write no log and keep no section in a context file; their tool list is the boundary the platform relies on, so do not widen it:
+and ten more that no skill of this kit spawns. The [marketing-abteilung](https://github.com/MakeNative/marketing-abteilung) platform starts them headless (`claude -p --agent marketing-kit:<name> --json-schema …`), passes everything in the order and stores the structured answer itself. They have no memory, write no log and keep no section in a context file; their tool list is the boundary the platform relies on, so do not widen it:
 
 | Agent | Role | Tools |
 |---|---|---|
@@ -50,6 +50,7 @@ and nine more that no skill of this kit spawns. The [marketing-abteilung](https:
 | `tool-smith` | Builds one small tool of the tool forge in plan, tests, code; returns files as JSON, writes nothing | Read, Grep, Glob (working folder) |
 | `tool-reviewer` | Reviews one built tool from one fixed view (order and limits, or errors and safety); pass or fail with reasons | Read, Grep, Glob (working folder) |
 | `instruction-writer` | Writes one new version of the instructions of one improvable role for the tool forge | none |
+| `app-guide` | Chat of the platform: answers questions about the app from its code and the current page, or turns a wish into one card a human confirms; changes and starts nothing | Read, Grep, Glob (working folder) |
 
 Every one of them also lists `StructuredOutput`, the answer channel of `--json-schema` (see Known issues).
 
