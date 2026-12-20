@@ -1,6 +1,6 @@
 # Field playbooks
 
-`/marketing-kit:outreach-field` runs three agents that carry no brand and no platform in their own text. Everything specific lives in playbooks under `marketing/outreach/field/playbooks/` in your project: one per role and source or channel. Write each one from a run you did by hand, with real addresses and scripts that worked, and change it the minute something on the platform changes. An agent that finds a playbook wrong stops and says so; it does not improvise.
+`/marketing-kit:outreach-field` runs four agents that carry no brand and no platform in their own text. Everything specific lives in playbooks under `marketing/outreach/field/playbooks/` in your project: one per role and source or channel. Write each one from a run you did by hand, with real addresses and scripts that worked, and change it the minute something on the platform changes. An agent that finds a playbook wrong stops and says so; it does not improvise.
 
 Keep a playbook short enough to read in two minutes. It is read at the start of every run.
 
@@ -60,6 +60,11 @@ Keep a playbook short enough to read in two minutes. It is read at the start of 
 - The commands for A, drop and unclear
 - How to tell that a row is already handled
 
+## Approval (for `lead-writer`)
+- The tool that lists waiting drafts with proposal and proof, and its commands to approve, rewrite and reject
+- The form of address of each released text, per language; greetings the template cannot inflect
+- The writer's log
+
 ## Reading log
 - Path and the line format
 ```
@@ -77,7 +82,9 @@ Keep a playbook short enough to read in two minutes. It is read at the start of 
 - Cap per day on the platform, the day's target, the minimum gap, the character limit
 
 ## Before sending
-- The short re-read and the checks: reachable, opening still true, name, language, version, length
+- The query that lists approved, unsent drafts; nothing else is sent
+- The preparation tool that returns handle, version, length, checksum and the text to type unchanged
+- Whether a short re-read of the profile is asked for, and what it checks
 
 ## Sending, step by step
 - Step A (open the conversation): the actions and scripts, with the checks that stop the batch:

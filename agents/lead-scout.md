@@ -2,7 +2,7 @@
 name: lead-scout
 description: "Use this agent in a field run of partner outreach to find names of possible partners in one source, such as a platform's creator marketplace or a creator search tool: it runs the searches the playbook names, keeps names by the playbook's keep rule, and appends one line per search to the names log. It reads lists only: it opens no profile, writes to nobody and judges no fit.\n\nExamples:\n\n<example>\nContext: The /marketing-kit:outreach-field workflow needs more names for today's reading.\nuser: \"Run the keyword list for the Dutch market in the marketplace\"\nassistant: \"I'll spawn the lead-scout with the marketplace playbook and the keyword list; it appends kept names to the names log.\"\n<commentary>\nFinding names is mechanical and cheap; the lead-scout does it, the lead-reader judges the profiles afterwards.\n</commentary>\n</example>"
 disallowedTools: Edit, NotebookEdit, WebFetch, WebSearch
-model: haiku
+model: sonnet
 effort: low
 color: yellow
 ---
@@ -21,7 +21,7 @@ In your prompt: the run id, the path of the log tool, the playbook, the source, 
 
 1. Load the browser tools the playbook names in one call. Create your own tab and work only there; close it at the end. Other agents use the same browser in their own tabs: never touch a tab you did not create.
 2. For each keyword: open the search as the playbook says, wait, read the list with the playbook's script, and check which names are new with the duplicate check the playbook names.
-3. Keep a name only by the keep rule. When in doubt, drop: a dropped name costs nothing, a kept one costs a profile reading.
+3. Keep or drop each name by the keep rule, and use judgment where it asks for it: a list shows little more than a name, so ask whether this account could plausibly be about the programme's topic. Where the rule says the search word itself is the signal, keep every new account except the kinds it excludes. Where it asks for a topic word in the name, drop names without one. Never keep everything, never keep nothing: a run that keeps almost all or almost none of what it sees has misread the rule, so stop and say so.
 4. After every search append one line to the names log in the format the playbook gives (time, keyword, market, seen, new, kept, the kept names), and record it:
    `python3 <log tool> event --run <run id> --result search --detail "<keyword>|<market>|<seen>|<kept>"`
 5. Skip the rest of a market when its target is reached. If a keyword brings nothing to keep in the first market of a language, skip it for the next market of that language.

@@ -2,7 +2,7 @@
 """Run log of the field agents of /marketing-kit:outreach-field: who ran on which model and effort, what each run
 handled, and what came of it one step later. Python 3.9+, standard library only.
 
-    fieldlog.py start   --run R --role scout|reader|sender --model M --effort E [--note TEXT]
+    fieldlog.py start   --run R --role scout|reader|writer|sender --model M --effort E [--note TEXT]
     fieldlog.py event   --run R --result RESULT [--item ID] [--detail TEXT]
     fieldlog.py outcome --item ID --result answered_yes|answered_no|signed_up|complaint [--detail TEXT]
     fieldlog.py finish  --run R [--tokens N] [--tool-uses N] [--duration-s N] [--note TEXT]
@@ -12,6 +12,7 @@ The orchestrator starts and finishes runs; an agent writes events only for a run
 Results per role:
     scout:  search (one per search, detail "keyword|market|seen|kept") and found (one per new name, item = lead id)
     reader: A | drop | unclear | skipped
+    writer: approved | rewritten | rejected   (the model that writes or checks every sentence a person will read)
     sender: sent | skipped | guard | error
 The orchestrator writes an outcome when a person answers or signs up, or complains about the message.
 
@@ -42,7 +43,7 @@ CREATE INDEX IF NOT EXISTS events_item ON events(item);
 CREATE INDEX IF NOT EXISTS events_run ON events(run_id);
 CREATE INDEX IF NOT EXISTS outcomes_item ON outcomes(item);
 """
-EVENTS = ("search", "found", "A", "drop", "unclear", "skipped", "sent", "guard", "error")
+EVENTS = ("search", "found", "A", "drop", "unclear", "skipped", "approved", "rewritten", "rejected", "sent", "guard", "error")
 OUTCOMES = ("answered_yes", "answered_no", "signed_up", "complaint")
 
 
@@ -141,6 +142,14 @@ def cmd_report(con, args):
             result = f"{read} read: {a} A, {count.get('drop', 0)} drop, {count.get('unclear', 0)} unclear ({share(a, read)} fitting)"
             pace, units = (f"{read / h:.0f} profiles" if h else "-"), a
             after = f"sent {sent}, answers {got['answered']}, yes {got['yes']}, complaints {got['complaints']}"
+        elif run["role"] == "writer":
+            ok, new, no = count.get("approved", 0), count.get("rewritten", 0), count.get("rejected", 0)
+            got = outcomes_of(con, run["run_id"], "approved")
+            got2 = outcomes_of(con, run["run_id"], "rewritten")
+            result = f"{ok + new + no} checked: {ok} approved, {new} rewritten, {no} rejected"
+            pace, units = (f"{(ok + new + no) / h:.0f} drafts" if h else "-"), ok + new
+            after = (f"answers {got['answered'] + got2['answered']}, yes {got['yes'] + got2['yes']}, "
+                     f"complaints {got['complaints'] + got2['complaints']}")
         else:
             sent_n = count.get("sent", 0)
             got = outcomes_of(con, run["run_id"], "sent")
@@ -157,7 +166,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("start")
     p.add_argument("--run", required=True)
-    p.add_argument("--role", required=True, choices=("scout", "reader", "sender"))
+    p.add_argument("--role", required=True, choices=("scout", "reader", "writer", "sender"))
     p.add_argument("--model", required=True)
     p.add_argument("--effort", required=True)
     p.add_argument("--note")

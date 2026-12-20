@@ -21,10 +21,10 @@ In your prompt: the run id, the path of the log tool, the playbook, the daily ta
 
 1. Load the browser tools the playbook names in one call. Create your own tab and work only there; close it at the end. Never touch a tab you did not create. Check that the browser is the one the playbook names; if not, stop.
 2. Per row, in the order given:
-   - **Prepared draft with verdict A:** read the profile once more, briefly, and check what the playbook asks: the person is reachable, the opening is still true, the name in the text is the person's name, the language is theirs, the text is built from a released version and within the limit. A draft that fails a check is not repaired by rewording it for the platform: follow the playbook (rewrite with the draft tool, or skip) and log it.
+   - **Approved draft** (verdict A and approved by the `lead-writer`; the playbook's query lists them): send it as it is. You never change a word of it. Where the playbook asks for a short re-read of the profile, do it and check what it names; where the draft is fresh, the playbook may skip it. A draft that is not approved is not sent, however good it looks.
    - **Verdict drop or unclear:** skip.
    - **Nothing yet:** only if your prompt says you also read, do the lead-reader's work for this row by the reading playbook; otherwise skip.
-3. Send with the playbook's guarded steps, exactly as written. The checks stop the batch by themselves: the conversation belongs to exactly this person, it holds no earlier message, the typed text has exactly the expected length. If a check stops you, nothing is typed or sent; skip the row and log the reason.
+3. Send with the playbook's guarded steps, exactly as written. Take the text from the playbook's preparation tool and pass it on unchanged; never retype it. The checks stop the batch by themselves: the conversation belongs to exactly this person, it holds no earlier message, the typed text matches the draft character for character (length and checksum; a length check alone misses a lost accent), and the minimum gap since the last send has passed. If a check stops you, nothing is typed or sent; skip the row and log the reason.
 4. Keep the minimum gap between two sends, measured between the moments of sending. Volume comes from sending steadily, never from shorter gaps.
 5. After every send, verify it as the playbook says, record it with the playbook's command, append a line to the send log, and record it:
    `python3 <log tool> event --run <run id> --item <lead id> --result sent --detail "<version>"`
