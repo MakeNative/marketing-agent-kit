@@ -98,7 +98,7 @@ Kinds, one row per source in use:
 
 Limits and caps as numbers, read from the platform, not guessed. A message over the limit goes back to the writer and through the gate again; nobody trims it while sending.
 
-| Channel | Kind | Who sends (a human by hand / code through the platform's official interface) | Who may be written to (contact rule) | Max. characters | Subject (no / max. characters) | Links per message | Platform cap per day | Own ramp (day 1 / 2 / 3 …) | Min. gap between sends | Messages before an answer | Languages |
+| Channel | Kind | Who sends (a human by hand / code through the platform's official interface / the `outreach-sender` agent in the owner's logged-in browser) | Who may be written to (contact rule) | Max. characters | Subject (no / max. characters) | Links per message | Platform cap per day | Own ramp (day 1 / 2 / 3 …) | Min. gap between sends | Messages before an answer | Languages |
 |---------|------|------------------------------------------------------------------------------|---------------------------------------|-----------------|--------------------------------|-------------------|----------------------|----------------------------|------------------------|---------------------------|-----------|
 
 Kinds, one row per channel in use, each with its own sender and its own cap per day:
@@ -110,7 +110,7 @@ Kinds, one row per channel in use, each with its own sender and its own cap per 
 - `group_post`: a post in a community group from the owner's personal account; the owner posts it himself, in the wording of an offer entry of kind `posted call`, as often as the group's own rules allow, and no agent or tool posts or writes there
 - `partner_ask`: a message to a partner who already signed up, such as the ask for fitting peers
 
-Another kind is named the same way: what it is, who sends, its cap. Code sends only through an interface the platform offers for it, never by steering a browser.
+Another kind is named the same way: what it is, who sends, its cap. Code sends only through an interface the platform offers for it. The third way is the `outreach-sender` agent of `/marketing-kit:outreach-field`, which sends through the owner's logged-in browser: the owner names it per channel, knowing that some platforms forbid automated sending in their terms and that the account carries that risk.
 
 ### Reply Reasons
 

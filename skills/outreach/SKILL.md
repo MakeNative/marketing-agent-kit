@@ -274,7 +274,7 @@ Present the messages in full, grouped by version, with the gate results. Say pla
 
 Record the decision under `## Human Review`: decision, the human's wording verbatim, struck leads, text versions, date; append `released` events with the text version. A release holds for exactly these text versions: if a text changes afterwards, it passes The Gate and this step again.
 
-Then the human sends, or their own tool does. Ask via AskUserQuestion what happened:
+Then the human sends, or their own tool does, or `/marketing-kit:outreach-field send <channel> <target>` sends the released text versions with the `outreach-sender` agent where the pack names it as the channel's sender (it records its own `sent` events, so skip the question below for those). Ask via AskUserQuestion what happened:
 - "all sent"
 - "partly" — the user types the lead ids that went out
 - "stopped" — the user types the channel and the platform's wording

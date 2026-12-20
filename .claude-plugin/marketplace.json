@@ -6,7 +6,7 @@
     {
       "name": "marketing-kit",
       "source": "./",
-      "description": "Multi-agent marketing content kit: funnel workflow with quality-gate reviewers, a content department from planning to publish preparation, and partner outreach from fit reading to the send package.",
+      "description": "Multi-agent marketing content kit: funnel workflow with quality-gate reviewers, a content department from planning to publish preparation, partner outreach from fit reading to the send package, and field agents that find names, read profiles and send in the owner's browser.",
       "author": { "name": "ceichmueller" }
     }
   ]
