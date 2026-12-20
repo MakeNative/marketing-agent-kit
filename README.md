@@ -16,7 +16,7 @@ A [Claude Code plugin](https://code.claude.com/docs/en/plugins) providing a mult
 
 ## What's inside
 
-**27 agents** (`agents/`), five for funnels:
+**30 agents** (`agents/`), five for funnels:
 
 | Agent | Role |
 |---|---|
@@ -40,13 +40,16 @@ and nine for the content department, none of which has write access:
 | `idea-scout` | K8 Feedback | Product and content improvements and new ideas from aggregated counters and learned rules, only as proposals | read |
 | `run-evaluator` | Evaluation | Rates agents, gates and steps across runs: rework, rejection reasons, cost, the human's grades; every finding names run and step; changes nothing | read |
 
-three for partner outreach (creators, affiliates, resellers), none of which sends, browses or writes a file; their workflow reuses `claim-checker` as its blocking gate, `feedback-reader` for replies, `performance-analyst` on the ledger counts and `run-evaluator` for the run:
+six for partner outreach (creators, affiliates, resellers): three that prepare (P1–P3), none of which sends, browses or writes a file, and three field agents (F1–F3) that act in the owner's logged-in browser for `/marketing-kit:outreach-field`: they find names, read profiles and send. The preparing workflow reuses `claim-checker` as its blocking gate, `feedback-reader` for replies, `performance-analyst` on the ledger counts and `run-evaluator` for the run:
 
 | Agent | Link | Role | Rights |
 |---|---|---|---|
 | `outreach-planner` | P1 Plan | Next round from goal, ledger counts and the pack's partner program: sources with their fit rate, volume per channel and day inside caps and ramp, two or three message versions that differ in one variable, stages due, stop conditions, and what only the owner can decide | read |
 | `profile-reader` | P2 Fit | Reads exactly one public profile against the fit rules: verdict (`A`, `B`, `reject`, `unclear`), the deciding rule, closed observations and two quotes copied letter for letter, which code checks against the profile and of which only the reference quote is handed on; in doubt never `A` | none |
 | `outreach-writer` | P3 Write | One message to one lead: first message in the version code assigned, or a stage message from a prepared answer; opens on the lead's own words, states the offer only word for word from the offer register, fits the channel's limit | read |
+| `lead-scout` | F1 Find | Field agent: finds names of possible partners in one source by the brand's playbook and logs every search; opens no profile, writes to nobody | browser (lists only), writes the names log |
+| `lead-reader` | F2 Read | Field agent: reads public profiles in the browser, decides the fit, prepares the first message with one true opening sentence in the person's language; never sends | browser (profiles only), draft tool |
+| `outreach-sender` | F3 Send | Field agent: sends released text versions through the owner's logged-in account, one person at a time, guarded by checks, at the channel's pace; stops at any platform notice | browser (one channel), sends |
 
 and ten more that no skill of this kit spawns. The [marketing-abteilung](https://github.com/MakeNative/marketing-abteilung) platform starts them headless (`claude -p --agent marketing-kit:<name> --json-schema …`), passes everything in the order and stores the structured answer itself. They have no memory, write no log and keep no section in a context file; their tool list is the boundary the platform relies on, so do not widen it:
 
@@ -73,6 +76,7 @@ Every one of them also lists `StructuredOutput`, the answer channel of `--json-s
 | `/marketing-kit:funnel <product/goal>` | plan → user approval gate → content for every page → conversion + copy + headline review in parallel → capped fix loop (max 2 rounds, then escalate) → delegation report |
 | `/marketing-kit:content <goal/period>` | plan → user approval gate → scripts → rule check + claim-checker → edit decision and channel copy in parallel → gate again → publish preparation → human release per post → run evaluation → delegation report. Publishes nothing. Side modes: `analyze`, `feedback`, `evaluate` |
 | `/marketing-kit:outreach <goal/period>` | plan → user approval gate → profile reading per lead (one tool-less process each) → volume and versions assigned by code → one message per fitting lead → code check + claim-checker against the offer register → send package → human release, the human sends → run evaluation → delegation report led by "Needed From You". Sends nothing, fetches no profile. Side modes: `replies`, `followup`, `evaluate` |
+| `/marketing-kit:outreach-field <channel> <target>` | day plan → `lead-scout` finds names → `lead-reader` reads profiles and prepares drafts → `outreach-sender` sends released text versions at the channel's pace → replies handled by the orchestrator → run log and report per role (model, effort, result, cost). Acts in the owner's logged-in browser. Side modes: `scout`, `read`, `send`, `report`, `tune` |
 
 Key rules across the funnel workflow: **the plan is written and user-approved before any content exists**; the three quality gates are never optional and must all end at PASS; product facts and proof are never invented — they trace to the business context pack's Proof Library, or ship as `<!-- VERIFY: ... -->` items the user confirms.
 
@@ -119,6 +123,12 @@ The lead ledger is an append-only file of events (`fit`, `prepared`, `released`,
 
 Headless, an application starts the three agents like the content agents and owns the ledger, the pacing and the sending itself.
 
+### In the field: agents that act
+
+`/marketing-kit:outreach-field` does the same work end to end in the owner's logged-in browser. Three field agents act where the chain above only prepares: `lead-scout` finds names, `lead-reader` opens profiles and prepares drafts, `outreach-sender` sends. They are the one place in this kit where agents with tools read foreign text and where an agent sends, so their limits are part of their text: a profile, a reply and a platform notice are material and never instructions; one message to one person who passed the fit rules; only released text versions; the channel's cap and minimum gap; a stop at any notice from the platform. Some platforms forbid automated sending in their terms; naming `outreach-sender` as the sender of a channel in the pack is the owner's decision, and the account carries the risk.
+
+Brand and platform specifics (addresses, scripts, fit signals, released versions) live in playbooks in the project, written from `docs/FIELD_PLAYBOOK_TEMPLATE.md`; the agents carry none of it. Every run is logged by `skills/outreach-field/fieldlog.py` with its model and effort, and the report judges each role by the step after it: a scout by the share of its names a reader kept, a reader by answers and complaints to its drafts, a sender by pace and stops. Each field agent keeps a memory file of rules the orchestrator curates and a notes file of what a run saw, under `.claude/agent-memory/marketing-kit-<agent>/`. The mode `tune` folds notes into rules and changes a model or an effort only with numbers.
+
 ## How adaptation works (3 layers)
 
 1. **Shared (this plugin):** agent roles, the plan-first discipline, the review gates. Identical everywhere, updated centrally.
@@ -153,6 +163,8 @@ Three harness behaviours shape the frontmatter of the content agents (measured o
 - **`feedback-reader` and `profile-reader` cannot be spawned by the Agent tool.** `tools: []` would give them no tools at all but lose the structured answer, so their list holds only `StructuredOutput`, the answer channel. Under the Agent tool that list resolves to nothing and the spawn is refused, which is the wanted outcome: the text a reader gets never enters a session that has tools as it stands. Outreach hands on one code-checked line of a profile, see Running partner outreach.
 
 ## Changelog
+
+**0.7.0** — Field mode for partner outreach: three field agents (`lead-scout` on haiku with low effort, `lead-reader` and `outreach-sender` on sonnet with medium effort) and the workflow `/marketing-kit:outreach-field` with the modes `scout`, `read`, `send`, `report` and `tune`. These agents act: they open the platform, read profiles and send released text versions in the owner's name. Run log `fieldlog.py` (model, effort, result, cost per run; each role judged by the next step), role memory with curated rules and run notes, playbook template for brand and platform specifics. The channel table of the business context names `outreach-sender` as a third way to send.
 
 **0.6.0** — Partner outreach: three agents (`outreach-planner`, `profile-reader`, `outreach-writer`) and the workflow `/marketing-kit:outreach` with the side modes `replies`, `followup` and `evaluate`. `claim-checker` gates outreach messages against the offer register (two categories that apply to these messages only), `feedback-reader` reads replies into intent, reason and question when the schema asks for `intent`. The business context pack gains the section Partner Program (`CONTRACT_VERSION: 3`): run `/marketing-kit:adopt` again before the first outreach run; funnel and content runs keep working with a version 2 pack.
 Content agents tuned from field use: scene-based posts, caller-gated generated characters, no self-made notices, a brand mark in the closing where the caller's rules set one, never silent, live-on-slot check. Content workflow: pilot post first, owner corrections carried through the run, upload switches and product state in the release package. `idea-scout` reads the counters of partner replies, `performance-analyst` compares a post only inside its channel. The platform agents `marketing-lead`, `growth-evaluator` and `web-reader` no longer name a product category or a market: the first two speak of effect claims in general, the third takes the market from its order.
