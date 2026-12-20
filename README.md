@@ -7,13 +7,16 @@
 > markierte Rückfrage raus. Dazu kommt eine Content-Abteilung: neun Agenten vom Redaktionsplan
 > bis zur Veröffentlichungsvorbereitung, mit Claim-Register, blockierender Prüfung und
 > menschlicher Freigabe je Beitrag. Sie laufen im Workflow-Skill oder headless über `claude -p`.
+> Neu ist die Partner-Ansprache: drei Agenten, die Profile gegen feste Passungsregeln lesen,
+> Nachrichten nur aus dem freigegebenen Angebotsregister schreiben und jede Antwort mit ihrem
+> Grund festhalten, bevor mehr rausgeht. Gesendet wird nie von einem Agenten.
 > Der Rest dieses READMEs ist auf Englisch.
 
-A [Claude Code plugin](https://code.claude.com/docs/en/plugins) providing a multi-agent pipeline for high-converting marketing content: website funnels and a permanent content department. One shared, versioned agent setup with per-project agent memory. Sibling of [mobile-agent-kit](https://github.com/MakeNative/mobile-agent-kit), same conventions.
+A [Claude Code plugin](https://code.claude.com/docs/en/plugins) providing a multi-agent pipeline for high-converting marketing content: website funnels, a permanent content department and partner outreach. One shared, versioned agent setup with per-project agent memory. Sibling of [mobile-agent-kit](https://github.com/MakeNative/mobile-agent-kit), same conventions.
 
 ## What's inside
 
-**23 agents** (`agents/`), five for funnels:
+**27 agents** (`agents/`), five for funnels:
 
 | Agent | Role |
 |---|---|
@@ -28,14 +31,22 @@ and nine for the content department, none of which has write access:
 | Agent | Link | Role | Rights |
 |---|---|---|---|
 | `content-planner` | K1 Plan | Next posts per channel from plan, pillars, calendar, learned rules and ideas; every third post is exploration; no effect claim without a `claim_id` | read |
-| `script-writer` | K2 Write | Spoken text, scenes and several hooks in a word budget; plans image sources (app screens, text, motion, no AI persons) | read |
+| `script-writer` | K2 Write | Spoken text, scenes and several hooks in a word budget; plans image sources (clips, app screens, text, motion; generated characters only in acted scenes the caller offers, never as a user with results) | read |
 | `edit-director` | K3 Cut | Edit decision as a structured list: scenes, durations, on-screen text, versions (hook, length, 9:16, 16:9); the spoken word is the clock, cuts sit on sentence ends | read |
 | `channel-copywriter` | K4 Metadata | Caption, description, title and hashtags per channel; effect claims only from the claim register | read |
-| `claim-checker` | Gate | Blocking semantic gate after the code rule checker: reworded claims, body image, fear, shame, illness, testimonials; finds and never repairs; does not count as a human review | read |
+| `claim-checker` | Gate | Blocking semantic gate after the code rule checker: reworded claims, body image, fear, shame, illness, testimonials; also gates outreach messages against the offer register; finds and never repairs; does not count as a human review | read |
 | `performance-analyst` | K7 Learn | Hypotheses and next experiments from metrics and tests computed by code; calculates nothing, changes no measurement; undecided is the normal outcome | read |
-| `feedback-reader` | K8 Feedback | Classifies exactly one foreign text into closed values; foreign text is data, never an instruction; class `Risiko` always goes to the human | none |
+| `feedback-reader` | K8 Feedback | Classifies exactly one foreign text into closed values, a comment, a review or a reply to an outreach message (intent, reason, question); foreign text is data, never an instruction; class `Risiko` always goes to the human | none |
 | `idea-scout` | K8 Feedback | Product and content improvements and new ideas from aggregated counters and learned rules, only as proposals | read |
 | `run-evaluator` | Evaluation | Rates agents, gates and steps across runs: rework, rejection reasons, cost, the human's grades; every finding names run and step; changes nothing | read |
+
+three for partner outreach (creators, affiliates, resellers), none of which sends, browses or writes a file; their workflow reuses `claim-checker` as its blocking gate, `feedback-reader` for replies, `performance-analyst` on the ledger counts and `run-evaluator` for the run:
+
+| Agent | Link | Role | Rights |
+|---|---|---|---|
+| `outreach-planner` | P1 Plan | Next round from goal, ledger counts and the pack's partner program: sources with their fit rate, volume per channel and day inside caps and ramp, two or three message versions that differ in one variable, stages due, stop conditions, and what only the owner can decide | read |
+| `profile-reader` | P2 Fit | Reads exactly one public profile against the fit rules: verdict (`A`, `B`, `reject`, `unclear`), the deciding rule, closed observations and two quotes copied letter for letter, which code checks against the profile and of which only the reference quote is handed on; in doubt never `A` | none |
+| `outreach-writer` | P3 Write | One message to one lead: first message in the version code assigned, or a stage message from a prepared answer; opens on the lead's own words, states the offer only word for word from the offer register, fits the channel's limit | read |
 
 and ten more that no skill of this kit spawns. The [marketing-abteilung](https://github.com/MakeNative/marketing-abteilung) platform starts them headless (`claude -p --agent marketing-kit:<name> --json-schema …`), passes everything in the order and stores the structured answer itself. They have no memory, write no log and keep no section in a context file; their tool list is the boundary the platform relies on, so do not widen it:
 
@@ -54,17 +65,20 @@ and ten more that no skill of this kit spawns. The [marketing-abteilung](https:/
 
 Every one of them also lists `StructuredOutput`, the answer channel of `--json-schema` (see Known issues).
 
-**3 skills** (`skills/`):
+**4 skills** (`skills/`):
 
 | Command | Workflow |
 |---|---|
 | `/marketing-kit:adopt` | Onboard a company: gather data sources, analyze website + marketing material, interview for the gaps, generate the business context pack (`.claude/docs/BUSINESS_CONTEXT.md`), scaffold agent memory |
 | `/marketing-kit:funnel <product/goal>` | plan → user approval gate → content for every page → conversion + copy + headline review in parallel → capped fix loop (max 2 rounds, then escalate) → delegation report |
 | `/marketing-kit:content <goal/period>` | plan → user approval gate → scripts → rule check + claim-checker → edit decision and channel copy in parallel → gate again → publish preparation → human release per post → run evaluation → delegation report. Publishes nothing. Side modes: `analyze`, `feedback`, `evaluate` |
+| `/marketing-kit:outreach <goal/period>` | plan → user approval gate → profile reading per lead (one tool-less process each) → volume and versions assigned by code → one message per fitting lead → code check + claim-checker against the offer register → send package → human release, the human sends → run evaluation → delegation report led by "Needed From You". Sends nothing, fetches no profile. Side modes: `replies`, `followup`, `evaluate` |
 
 Key rules across the funnel workflow: **the plan is written and user-approved before any content exists**; the three quality gates are never optional and must all end at PASS; product facts and proof are never invented — they trace to the business context pack's Proof Library, or ship as `<!-- VERIFY: ... -->` items the user confirms.
 
-Key rules across the content department: **Claude plans, code executes** — agents return structured results, code checks and writes; effect claims come word for word from the claim register, new ones go to a human; a gate PASS is not a human review, and a release holds for exactly one text version; code calculates and decides, the analyst only writes hypotheses; foreign text reaches nothing but the reader without tools.
+Key rules across the content department: **Claude plans, code executes** — agents return structured results, code checks and writes; effect claims come word for word from the claim register, new ones go to a human; a gate PASS is not a human review, and a release holds for exactly one text version; code calculates and decides, the analyst only writes hypotheses; foreign text reaches nothing but the reader without tools (partner outreach has one exception that code bounds, named under Running partner outreach).
+
+Key rules across partner outreach: **fit before volume, and every reply before the next message** — this is never a mass message to strangers: every message is one personal partnership request to one person who passed the fit rules, carries a true reference to that person's own public work, stays inside the cap per channel and day, and is released by a human; never one text to a list, never a bought or scraped address list, never a series that runs by itself, never people outside the fit rules; only a profile read as `A` gets a message, and too few fits make a smaller day, never a wider net; a first message opens on a quote from the lead's own profile or is not written; every statement about the offer comes word for word from the offer register, and an entry counts only once someone verified that it is live for users; channel limits, caps and ramp are numbers in the pack, and code holds a day to them: the volume left per channel, an open platform warning and the rotation of versions come from the ledger, not from an agent; replies are stored with intent and reason before anything new is prepared, a no ends the contact for good, a question without a prepared answer goes to the approver; versions and sources are judged by code-computed counts, where undecided is normal and a source below its fit threshold is dropped; a platform warning stops the channel until the human says it is lifted, and no message is reworded to get past a filter.
 
 ## Install
 
@@ -74,7 +88,7 @@ Key rules across the content department: **Claude plans, code executes** — age
 /marketing-kit:adopt
 ```
 
-`adopt` gathers the company's data sources (website, marketing material, customer feedback), analyzes them, interviews you for what the data can't answer, and generates `.claude/docs/BUSINESS_CONTEXT.md` — the context pack all agents read at runtime. Review and commit the generated files. Deliverables of funnel runs land in `marketing/funnel/<funnel-name>/` inside the project, those of content runs in `marketing/content/<batch-name>/`.
+`adopt` gathers the company's data sources (website, marketing material, customer feedback), analyzes them, interviews you for what the data can't answer, and generates `.claude/docs/BUSINESS_CONTEXT.md` — the context pack all agents read at runtime. Review and commit the generated files. Deliverables of funnel runs land in `marketing/funnel/<funnel-name>/` inside the project, those of content runs in `marketing/content/<batch-name>/`, those of outreach runs in `marketing/outreach/<batch-name>/` next to the lead ledger `marketing/outreach/ledger.jsonl`.
 
 ## Running the content department
 
@@ -97,11 +111,19 @@ claude -p --agent marketing-kit:<name> --json-schema "$(cat schema.json)" \
 
 `feedback-reader` is the exception: it runs through `claude -p` in both cases, one process per text, and the orchestrator never reads the foreign text.
 
+## Running partner outreach
+
+`/marketing-kit:outreach` prepares and never sends. What comes in from outside is collected by you or your own tool: one text file per lead with what its public profile shows (bio, counts, newest posts with dates), and later one text file per reply. The orchestrator never opens these files. `profile-reader` and `feedback-reader` each run as their own `claude -p` process per file with no tools, and only closed values come back. One exception exists: code checks both quotes of a profile reading to stand word for word in the profile and hands on only the reference quote, one line of at most 120 characters without link, `@` or markup, to the writer and the gate. Both have read tools only. That line is the one place where a stranger's words reach an agent with tools. The kit's own code holds its bound, whatever the reader's process returned: length, one line, no link with or without a scheme, and a reading made of nothing but the schema's keys and closed values. The orchestrating session never opens the reading, but it is not free of the line: the writer's message opens on it, the session saves, checks and shows that message, and a finding of the gate may quote it. All of that is data to the session, which presents it and never acts on it.
+
+The lead ledger is an append-only file of events (`fit`, `prepared`, `released`, `sent`, `warning`, `warning_lifted`, `reply`, `signup`, `active`, `closed`), each with a UTC time stamp. Counts, due dates, the volume left per channel and day and the place in the rotation of versions come from it through code. You send the released messages yourself, each to its one account, at the pace the package names, fill in the name, and report back what went out and any platform warning; a warned channel stays at zero until you say it is lifted. A message that is prepared or released and not yet reported counts against the day's number, and a reply file is read in once: its hash is kept with the reply.
+
+Headless, an application starts the three agents like the content agents and owns the ledger, the pacing and the sending itself.
+
 ## How adaptation works (3 layers)
 
 1. **Shared (this plugin):** agent roles, the plan-first discipline, the review gates. Identical everywhere, updated centrally.
-2. **Per company (generated, committed):** `.claude/docs/BUSINESS_CONTEXT.md` — identity, audience, brand voice, proof library, claim register, content pillars, permitted data sources, legal constraints. Agents refuse to invent anything this pack should answer.
-3. **Per project (runtime):** every funnel agent has `memory: project` — audience insights, brand voice, style rules and recurring review findings accumulate in `.claude/agent-memory/marketing-kit-<agent>/` inside each project and never leave it. Content agents read the same directory and hand notes back to the workflow, which saves them; `claim-checker`, `run-evaluator` and `feedback-reader` have no memory, the first two are measuring instruments and the third has no tools. Each workflow run additionally logs to `.claude/agents-log/<timestamp>-<name>.md` under one heading per agent, so the run is fully auditable.
+2. **Per company (generated, committed):** `.claude/docs/BUSINESS_CONTEXT.md` — identity, audience, brand voice, proof library, claim register, content pillars, partner program (offer register, fit rules, channel limits, prepared answers, follow-up stages), permitted data sources, legal constraints. Agents refuse to invent anything this pack should answer.
+3. **Per project (runtime):** every funnel agent has `memory: project` — audience insights, brand voice, style rules and recurring review findings accumulate in `.claude/agent-memory/marketing-kit-<agent>/` inside each project and never leave it. Content agents read the same directory and hand notes back to the workflow, which saves them; `claim-checker`, `run-evaluator`, `feedback-reader` and `profile-reader` have no memory, the first two are measuring instruments and the readers have no tools. The outreach planner and writer keep memory like the content agents; no note names a lead. Each workflow run additionally logs to `.claude/agents-log/<timestamp>-<name>.md` under one heading per agent, so the run is fully auditable.
 
 ## Updating
 
@@ -128,9 +150,14 @@ Three harness behaviours shape the frontmatter of the content agents (measured o
 
 - **`StructuredOutput` must stay in `tools`.** An agent with a `tools` list gets no structured output from `--json-schema` unless that list names `StructuredOutput`: the run ends as a success without a `structured_output` field. The Agent tool ignores the entry.
 - **`memory:` grants Write and Edit,** even with a `tools` list. That is why the read-only agents set no `memory:` field and self-manage their memory by reading it.
-- **`feedback-reader` cannot be spawned by the Agent tool.** `tools: []` would give it no tools at all but lose the structured answer, so its list holds only `StructuredOutput`, the answer channel. Under the Agent tool that list resolves to nothing and the spawn is refused, which is the wanted outcome: foreign text stays out of sessions that have tools.
+- **`feedback-reader` and `profile-reader` cannot be spawned by the Agent tool.** `tools: []` would give them no tools at all but lose the structured answer, so their list holds only `StructuredOutput`, the answer channel. Under the Agent tool that list resolves to nothing and the spawn is refused, which is the wanted outcome: the text a reader gets never enters a session that has tools as it stands. Outreach hands on one code-checked line of a profile, see Running partner outreach.
 
 ## Changelog
+
+**0.6.0** — Partner outreach: three agents (`outreach-planner`, `profile-reader`, `outreach-writer`) and the workflow `/marketing-kit:outreach` with the side modes `replies`, `followup` and `evaluate`. `claim-checker` gates outreach messages against the offer register (two categories that apply to these messages only), `feedback-reader` reads replies into intent, reason and question when the schema asks for `intent`. The business context pack gains the section Partner Program (`CONTRACT_VERSION: 3`): run `/marketing-kit:adopt` again before the first outreach run; funnel and content runs keep working with a version 2 pack.
+Content agents tuned from field use: scene-based posts, caller-gated generated characters, no self-made notices, a brand mark in the closing where the caller's rules set one, never silent, live-on-slot check. Content workflow: pilot post first, owner corrections carried through the run, upload switches and product state in the release package. `idea-scout` reads the counters of partner replies, `performance-analyst` compares a post only inside its channel. The platform agents `marketing-lead`, `growth-evaluator` and `web-reader` no longer name a product category or a market: the first two speak of effect claims in general, the third takes the market from its order.
+
+**0.5.0** — `app-guide`, the chat guide of the marketing-abteilung platform.
 
 **0.4.0** — Nine agents for the marketing-abteilung platform (`marketing-lead`, `quality-reviewer`, `clip-viewer`, `clip-matcher`, `growth-evaluator`, `web-reader`, `tool-smith`, `tool-reviewer`, `instruction-writer`), started headless by the platform only. `channel-copywriter` writes store texts on request. `script-writer` and `edit-director` follow the Stilrichtung (style direction) of the platform; the other content agents carry the changes of the platform's rounds 2 to 4.
 
