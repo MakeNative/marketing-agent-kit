@@ -1,7 +1,7 @@
 {
   "name": "marketing-kit",
-  "description": "Multi-agent marketing content kit: funnel planner, content creator and quality-gate reviewers (conversion, copy, headline) with the funnel workflow, plus a content department of nine agents from planning to publish preparation, headless or through the content workflow.",
-  "version": "0.5.0",
+  "description": "Multi-agent marketing content kit: funnel planner, content creator and quality-gate reviewers (conversion, copy, headline) with the funnel workflow, plus a content department of nine agents from planning to publish preparation, and partner outreach with three agents from fit reading to the send package, headless or through the content and outreach workflows.",
+  "version": "0.6.0",
   "author": { "name": "ceichmueller" },
   "license": "MIT"
 }

@@ -35,6 +35,9 @@ Agent-type resolution: the agent names in this workflow are marketing-kit plugin
 ## Deliverables Directory
 marketing/content/<batch-name>/
 
+## Owner Corrections
+<empty at the start: corrections of the human that hold beyond one post, verbatim, with post and date>
+
 ## Run Ledger
 | Step | Agent or gate | Round | Seconds | Cost | Result | Findings accepted / rejected |
 |------|---------------|-------|---------|------|--------|------------------------------|
@@ -50,6 +53,8 @@ Store the context file path — you will pass it to every agent.
 ## Chain
 
 Execute these steps in order. Between each step, read the context file to check results before proceeding.
+
+From the first entry under `## Owner Corrections` on, every spawn prompt of an agent that plans or writes (content-planner, script-writer, edit-director, channel-copywriter) ends with: "Apply every entry under `## Owner Corrections`: they are requirements." Never the claim-checker's: a gate's criteria change only through the register and the rules the user names for it. Never the run-evaluator's: it reads the section as evidence.
 
 ### Step 1: Content Planner
 
@@ -73,6 +78,8 @@ Present the Posts table, the new claim requests and the open items, then ask via
 - "adjust" — the user types changes; append them under `## Content Plan — User Adjustments`, re-spawn the planner to integrate them, then repeat this gate
 
 "go" approves the plan, not a claim: the register stays as it is until the human changes it. Do NOT proceed to Step 3 without explicit approval.
+
+**Pilot first.** If no post of this project carries the decision `release` yet (check the `release.md` files under `marketing/content/`), or the user asks for a pilot, take the first post of the plan through Steps 3 to 8 alone before any other script is written, then run them for the rest. What the human decides and corrects on it steers the rest; a batch produced before the first human look repeats one mistake in every post.
 
 ### Step 3: Script Writer (PARALLEL per post)
 
@@ -109,7 +116,10 @@ Run **The Gate** on everything that will be published: `script.md`, `edit-decisi
 
 ### Step 7: Publish Preparation
 
-Write `marketing/content/<batch-name>/README.md`: goal, one table row per post (post_id, channels, versions, claim_ids, gate results, status `awaiting_human_review`), open items, new claim requests.
+Write `marketing/content/<batch-name>/README.md`: goal, one table row per post (post_id, channels, slot, versions, claim_ids, gate results, product state, status `awaiting_human_review`), open items, new claim requests.
+
+- **Product state.** `open: <the question>` while an entry of the plan's Open Items asks whether something this post shows or says is live on its slot date and the human has not answered it; otherwise `live`.
+- **Upload switches.** Below the table, list per channel what a human sets at upload and no agent ever does: disclosure of own-brand or partner content, AI label, audience, and what else the channel rules name. Put the owner's standing decision next to each one if the channel rules or the pack record it, otherwise `open`. Some channels lock a scheduled post, so these are set at upload, not afterwards.
 
 For every post compute its text version via Bash and put it into the table:
 ```
@@ -118,7 +128,7 @@ cat script.md edit-decision.json channels.md | shasum -a 256 | cut -c1-12
 
 ### Step 8: Human Release (one decision per post)
 
-Present per post: hooks, script, on-screen text, channel copy, claim_ids, gate results. Say plainly that a claim-checker PASS is not a human review. Ask via AskUserQuestion:
+First show the whole batch in one go: one overview in slot order with hook, message and channels of every post, so the human judges the posts next to each other. A post whose product state is `open` is not offered for release; say what it waits for. Then present per post: hooks, script, on-screen text, channel copy, claim_ids, gate results. Say plainly that a claim-checker PASS is not a human review. Ask via AskUserQuestion:
 - "release" — then ask for a grade from 1 to 5
 - "reject" — the user types the reason, then ask for a grade from 1 to 5
 
@@ -128,6 +138,7 @@ Record every decision under `## Human Review`: post_id, decision, the human's wo
 - A release holds for exactly this text version. If any text of the post changes afterwards, the release is void and this step repeats.
 - A rejection goes back with its reason to the step it names: wording to the script-writer or the channel-copywriter, cut to the edit-director. The post then passes The Gate and this step again.
 - A rejection on claim or safety grounds stops that kind of statement in this run: no variant of it comes back to the human unless they ask for one.
+- A correction that holds beyond this post (the human says always or never, or it is about look, sound, build or a habit of wording) goes verbatim under `## Owner Corrections`, with post and date, and as a memory note to the agent whose step it names. Tell the user in one line what you kept, so they can object. Every post of this run that breaks it goes back to that step, released or not; a changed text voids its release.
 
 ### Step 9: Run Evaluation
 
@@ -163,8 +174,9 @@ Read the context file one final time and present:
 **Rule check:** <passed | none configured: no code rule check ran>
 **Fix rounds:** <0 | 1 | 2 | escalated>
 **New claim requests:** <list, or none>
+**Owner corrections kept:** <list, or none; brand facts among them belong in the pack: name them>
 **Context file:** `<path>`
-**Needed from you:** <open releases, new claim requests, escalations, or nothing>
+**Needed from you:** <open releases, open product states, open upload switches, new claim requests, escalations, or nothing>
 ```
 
 Rules for the report:
@@ -201,6 +213,8 @@ Run Setup with the batch name `analyze`, then spawn:
 Agent(subagent_type: "performance-analyst")
 ```
 Prompt: "Read the context file at `<path>` and the metric, test and experiment files it lists. Return your analysis under `## Performance Analysis`. End with `PERFORMANCE ANALYSIS COMPLETE`."
+
+Readings taken by hand between the snapshots are no input: views of the first hours and numbers across channels cannot be compared.
 
 Present hypotheses, next experiments and rule proposals. Apply nothing: experiments and rules are the user's decision.
 
@@ -254,6 +268,8 @@ If the logs are missing or nearly empty, do not evaluate from memory: say which 
 - The claim-checker is NEVER optional, and it runs after the rule check; every post ends at PASS or the human overrules it in writing
 - A gate PASS is not a human review; only Step 8 releases a post, and only for its text version
 - New claims go to the human; no run changes the claim register
+- A post shows only what is live for users on its slot; an unconfirmed product state is an open item, never a guess
+- A correction of the human that holds beyond one post is kept verbatim and applied to every later post of the run
 - Fix loop is capped at 2 rounds per gate. Escalate to the user after that.
 - If any agent asks a question, relay it to the user and wait for the answer
 - Never publish, never call a channel, never set a disclosure or consent field

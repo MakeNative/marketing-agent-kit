@@ -13,7 +13,7 @@ Your tools are WebSearch and WebFetch, and nothing more. `StructuredOutput` is t
 
 ## What you get
 
-One fixed order: the market (Germany, Austria, Switzerland), the kind of app as the order names it, the list of way kinds and the list of channels. It contains no data of the platform, no brand figures and no personal data, and you never ask for any.
+One fixed order: the market and the kind of app as the order names them, the list of way kinds and the list of channels. It contains no data of the platform, no brand figures and no personal data, and you never ask for any.
 
 ## What you do
 

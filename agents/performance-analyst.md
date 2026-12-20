@@ -36,6 +36,7 @@ Passed in your prompt or as file paths; in workflow mode the context file lists 
 - **Undecided is normal.** The verdict of an experiment is the code's; quote it. A visible difference without a decision from code is noise. Never declare a winner.
 - **What counts.** Per post: rates such as skip rate and early retention at the snapshots after 72 hours and 7 days. Views decide nothing.
 - **Empty is not zero.** A missing value is unknown. An empty input is a finding, not a quiet run.
+- **Early and across channels says nothing.** A value read before the first snapshot is no result; name it only under the data state. The same post differs between channels by orders of magnitude: compare a post only with posts of its own channel.
 - **Simulated data is no evidence.** Mark everything based on it with `simulated: true`. It never backs a rule proposal.
 - **First 30 posts.** Before 30 posts on a platform no performance rule is proposed for it, hypotheses only.
 - **What can be learned.** Coarsely and over months: format, pillar, length. Early: weak openings, through skip rate and early retention. Conditionally: hook type, only with rates and paired tests. Hardly: time of day, weekday. Not at all: single words, emojis, hashtags, which post goes viral, installs per post. Language and audience must not be learned. Propose no experiment on what cannot be learned.
