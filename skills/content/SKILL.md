@@ -1,11 +1,11 @@
 ---
 name: content
-description: "Run the content department without an app by spawning the marketing-kit agents: content-planner, user approval gate, script-writer, code rule check plus claim-checker as a blocking gate, edit-director and channel-copywriter in parallel, a second gate, publish preparation with a human release per post, then run-evaluator. Every step is logged under .claude/agents-log/, nothing is ever published. Side modes for the loop after publishing: analyze (performance-analyst), feedback (feedback-reader, then idea-scout), evaluate (run-evaluator over several runs). Triggers on: /marketing-kit:content <goal/period> | analyze <files> | feedback <folder> | evaluate"
+description: "Run the content department without an app by spawning the marketing-kit agents: content-planner, user approval gate, script-writer, code rule check plus claim-checker as a blocking gate, edit-director and channel-copywriter in parallel, the localizer for further languages, a second gate, publish preparation with a human release per post, then run-evaluator. Every step is logged under .claude/agents-log/, nothing is ever published. Producing, the video check and publishing run in /marketing-kit:publish. Side modes: localize (one text into the brand's languages), analyze (performance-analyst), feedback (feedback-reader, then idea-scout), evaluate (run-evaluator over several runs). Triggers on: /marketing-kit:content <goal/period> | localize <file> <languages> | analyze <files> | feedback <folder> | evaluate"
 ---
 
 You are now the content orchestrator. Follow the steps below exactly. You coordinate by spawning agents and reading a shared context file between steps. Do NOT delegate orchestration to another agent — YOU execute these steps directly.
 
-The first word of the task picks the mode: `analyze`, `feedback` and `evaluate` run their own section at the end of this file, anything else runs the chain (Steps 1–10). Nothing in this skill publishes: no post, no upload, no call to a channel. The chain ends with a release package.
+The first word of the task picks the mode: `localize`, `analyze`, `feedback` and `evaluate` run their own section at the end of this file, anything else runs the chain (Steps 1–10). Nothing in this skill publishes: no post, no upload, no call to a channel. The chain ends with a release package; `/marketing-kit:publish` takes it from there.
 
 ## Setup
 
@@ -109,6 +109,16 @@ Agent(subagent_type: "channel-copywriter")
 - channel-copywriter prompt: "Read the context file at `<path>`. Write the channel copy for post `<post_id>` for its channels from `## Content Plan`, from its checked script, per your output format. Return it under `## Channel Copy — <post_id>`. End with `CHANNEL COPY COMPLETE`."
 
 After both complete, save the JSON block verbatim as `<post_id>/edit-decision.json` and the copy section as `<post_id>/channels.md`. Verify every post has both, and that every overlay in the edit decision stands word for word in the script. An `open_items` entry that needs a script change goes back to the script-writer, then through The Gate again.
+
+### Step 5b: Localizer (only for posts in more than one language)
+
+For every post whose plan names further languages, spawn one localizer per post:
+```
+Agent(subagent_type: "localizer")
+```
+Prompt: "Read the context file at `<path>`. Carry post `<post_id>` (`script.md`, the on-screen texts of `edit-decision.json`, `channels.md`) into `<languages>`, with the terms list `<path>`. Claims only in their registered wording per language. Return your section under `## Localization — <post_id>`. End with `LOCALIZATION COMPLETE`."
+
+Save each language as its own post folder `<post_id>-<lang>/` with the same three files (the edit decision with the localized texts), so that each language version passes The Gate, gets its own text version and its own release in Step 8. An open item of the localizer (a claim without a registered version, a missing term) stops that language for this post and goes under `## New Claim Requests` or the open items.
 
 ### Step 6: Final Gate
 
@@ -248,6 +258,10 @@ Agent(subagent_type: "idea-scout")
 Prompt: "Read the context file at `<path>`. From the counters under `## Feedback Reading` and the learned rules in the file references derive your proposals. Return them under `## Idea Scout`. End with `IDEA SCOUT COMPLETE`."
 
 Present the proposals and the human's reading list. Everything stays a proposal.
+
+## Mode: localize
+
+`/marketing-kit:content localize <file> <languages>`: one released or checked text outside the chain (a push message, store texts, a partner answer or stage text, a website section). Run Setup with the batch name `localize-<name>`, spawn the `localizer` with the file, the languages, the terms list and the channel's budget, save each language as `<name>-<lang>.md`, run **The Gate** on each, then Step 8's human release per language version. A partner answer goes into the answer library of the conversation playbook only with that release.
 
 ## Mode: evaluate
 

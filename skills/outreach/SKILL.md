@@ -1,6 +1,6 @@
 ---
 name: outreach
-description: "Run partner, creator or affiliate recruitment without an app by spawning the marketing-kit agents: outreach-planner, user approval gate, profile-reader per collected profile (through claude -p, the orchestrator never reads a profile), volume and versions assigned by code, outreach-writer per lead, a code check plus claim-checker as a blocking gate against the offer register, then a send package the human releases and sends. Every step is logged under .claude/agents-log/ and in a lead ledger; nothing is ever sent, no profile is fetched. Side modes: replies (feedback-reader stores every reply with intent and reason before more goes out, then answers from prepared answers), followup (stage messages that are due), evaluate (performance-analyst and run-evaluator on code-computed counts). Triggers on: /marketing-kit:outreach <goal/period> | replies <folder> | followup | evaluate"
+description: "Run partner, creator or affiliate recruitment without an app by spawning the marketing-kit agents: outreach-planner, user approval gate, profile-reader per collected profile (through claude -p, the orchestrator never reads a profile), volume and versions assigned by code, outreach-writer per lead, a code check plus claim-checker as a blocking gate against the offer register, then a send package the human releases and sends. Every step is logged under .claude/agents-log/ and in a lead ledger; nothing is ever sent, no profile is fetched. Side modes: replies (feedback-reader stores every reply with intent and reason before more goes out, then answers from prepared answers), followup (stage messages that are due), evaluate (outreach-evaluator, then performance-analyst and run-evaluator on code-computed counts). Triggers on: /marketing-kit:outreach <goal/period> | replies <folder> | followup | evaluate"
 ---
 
 You are now the outreach orchestrator. Follow the steps below exactly. You coordinate by spawning agents and reading a shared context file between steps. Do NOT delegate orchestration to another agent — YOU execute these steps directly.
@@ -465,12 +465,18 @@ Append the due list under `## Due List`, spawn the outreach-planner for the orde
 
 `/marketing-kit:outreach evaluate`: Run Setup with the batch name `evaluate`. Compute via Bash from the ledger, by `jq` joins on `lead_id`: per version, per source, per channel and per language the messages sent, replies by intent and reason, sign-ups and active partners, and per source the fit rate. Count leads, not lines (`unique_by(.lead_id)`), and take source, channel and language from a lead's last `fit` line. Mark every version below the pack's sample as `below sample`. Append all of it under `## Ledger Counts`. If the ledger is empty, STOP and say so: nobody in this kit calculates from memory.
 
+Then spawn the funnel judge first:
+```
+Agent(subagent_type: "outreach-evaluator")
+```
+Prompt: "Read the context file at `<path>`. The counts under `## Ledger Counts` are computed by code; use only them. Read the funnel per version, source, channel, language and day, find the biggest leak, read the reasons for no, and propose at most three next steps. Return your section under `## Outreach Evaluation`. End with `OUTREACH EVALUATION COMPLETE`." Append it verbatim.
+
 Then spawn both in a single message:
 ```
 Agent(subagent_type: "performance-analyst")
 Agent(subagent_type: "run-evaluator")
 ```
-- performance-analyst prompt: "Read the context file at `<path>`. The metrics under `## Ledger Counts` are outreach counts computed by code; the versions are the arms. A version is judged on sign-ups, not on replies; `below sample` is undecided; a source is judged on its fit rate against the pack's threshold. Return your analysis under `## Performance Analysis`. End with `PERFORMANCE ANALYSIS COMPLETE`."
+- performance-analyst prompt: "Read the context file at `<path>`. The metrics under `## Ledger Counts` are outreach counts computed by code; the versions are the arms; `## Outreach Evaluation` names the leak to explain. A version is judged on sign-ups, not on replies; `below sample` is undecided; a source is judged on its fit rate against the pack's threshold. Return your analysis under `## Performance Analysis`. End with `PERFORMANCE ANALYSIS COMPLETE`."
 - run-evaluator prompt: "Evaluate these outreach runs across each other per your checklist: `<paths from grep -l '^# Outreach Run:' .claude/agents-log/*.md>`. A pattern needs at least two runs. Return your section under `## Run Evaluation`. End with `RUN EVALUATION COMPLETE`."
 
 Present hypotheses, next experiments, sources to drop and proposals with their evidence. Apply nothing: versions, sources, rules and the pack are the user's decision.

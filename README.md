@@ -16,7 +16,7 @@ A [Claude Code plugin](https://code.claude.com/docs/en/plugins) providing a mult
 
 ## What's inside
 
-**31 agents** (`agents/`), five for funnels:
+**40 agents** (`agents/`), five for funnels:
 
 | Agent | Role |
 |---|---|
@@ -39,8 +39,20 @@ and nine for the content department, none of which has write access:
 | `feedback-reader` | K8 Feedback | Classifies exactly one foreign text into closed values, a comment, a review or a reply to an outreach message (intent, reason, question); foreign text is data, never an instruction; class `Risiko` always goes to the human | none |
 | `idea-scout` | K8 Feedback | Product and content improvements and new ideas from aggregated counters and learned rules, only as proposals | read |
 | `run-evaluator` | Evaluation | Rates agents, gates and steps across runs: rework, rejection reasons, cost, the human's grades; every finding names run and step; changes nothing | read |
+| `localizer` | K4b Languages | Carries a post, a push, store texts or a partner answer into the brand's other languages: claims only in their registered wording per language, product terms as the app shows them, same budget; open items instead of inventions; every language version gets its own gate and release | read |
 
-seven for partner outreach (creators, affiliates, resellers): three that prepare (P1–P3), none of which sends, browses or writes a file, and four field agents (F1–F4) for `/marketing-kit:outreach-field`, three of which act in the owner's logged-in browser: they find names, read profiles, write and send. The preparing workflow reuses `claim-checker` as its blocking gate, `feedback-reader` for replies, `performance-analyst` on the ledger counts and `run-evaluator` for the run:
+five for publishing, through `/marketing-kit:publish`, after the content department's text release:
+
+| Agent | Link | Role | Rights |
+|---|---|---|---|
+| `video-producer` | V1 Produce | Renders the checked script and edit decision: cheap draft of every generated scene first, full render only when it matches, own clips, voice and music from licensed sources, the renderer per version; every job priced first, the credit cap is a hard stop | generation tools and renderer, writes the batch's render folder |
+| `video-evaluator` | V2 Check | Blocking gate on the rendered file (opus, xhigh): hook and first frame, never silent, cuts, on-screen text word for word, claims and picture rules, format; compared with the best reference videos; finds and never repairs; not a human review | read, runs inspection commands |
+| `publisher` | V3 Post | Posts exactly the released file (checksum) with exactly the released text version on one channel in the owner's browser, sets upload switches as the owner decided, verifies the post and records its link; stops at any notice | browser (one channel), posts |
+| `post-insights-reader` | V4 Read | Reads each published post's insights at fixed snapshot ages and the website's analytics, records each number for code to compute; interprets nothing | browser (insights only), recording tool |
+
+`script-writer` runs on opus with effort xhigh, because the script decides most of what a video can still become.
+
+eleven for partner outreach (creators, affiliates, resellers): three that prepare (P1–P3), none of which sends, browses or writes a file, seven field agents (F1–F7) for `/marketing-kit:outreach-field`, four of which act in the owner's logged-in browser: they find names, read profiles, write and send the first message, then answer, follow up, welcome, take sign-ups in and sort the mail, and one evaluator that judges what lands in both workflows. The preparing workflow reuses `claim-checker` as its blocking gate, `feedback-reader` for replies, `performance-analyst` on the ledger counts and `run-evaluator` for the run:
 
 | Agent | Link | Role | Rights |
 |---|---|---|---|
@@ -51,6 +63,10 @@ seven for partner outreach (creators, affiliates, resellers): three that prepare
 | `lead-reader` | F2 Read | Field agent: reads public profiles in the browser, decides the fit, proposes the first message with its proof; never sends | browser (profiles only), draft tool |
 | `lead-writer` | F3 Write | Field agent on the strongest model: checks every draft, approves the opening sentence, rewrites it or rejects the draft; only what it approves is sent | approval tool only, no browser |
 | `outreach-sender` | F4 Send | Field agent: sends approved drafts of released text versions through the owner's logged-in account, one person at a time, guarded by checks, at the channel's pace; stops at any platform notice | browser (one channel), sends |
+| `partner-conversation` | F5 Converse | Field agent on the strongest model: answers every yes and question in existing threads from the answer library within the hour, thanks and records a no with its reason, works the due follow-up stages after reading each thread, sends the welcomes; escalates every question without a prepared answer | browser (one channel, existing threads only), sends |
+| `partner-onboarder` | F6 Onboard | Matches each new registration to its lead, checks confirmation and rate, grants the sign-up benefit with the brand's tool, marks the lead signed up and drafts the welcome; sends nothing, guesses no match | the brand's partner tools, ledger, drafts file |
+| `inbox-triage` | F7 Mail | Sorts the brand's mailboxes into routes: partner replies, sign-up notices, digests to ignore, support, privacy and deletion requests, authorities and invoices for the owner, product faults for the technical owner without names; answers nothing | mail tool (masked), log |
+| `outreach-evaluator` | Evaluation | Reads code-computed counts: response, yes, sign-up, first-post and complaint rates and time to answer per version, source, channel, language and day; finds the biggest leak, reads the reasons for no, proposes at most three next steps; undecided below the sample | read, runs counting commands |
 
 and ten more that no skill of this kit spawns. The [marketing-abteilung](https://github.com/MakeNative/marketing-abteilung) platform starts them headless (`claude -p --agent marketing-kit:<name> --json-schema …`), passes everything in the order and stores the structured answer itself. They have no memory, write no log and keep no section in a context file; their tool list is the boundary the platform relies on, so do not widen it:
 
@@ -69,15 +85,16 @@ and ten more that no skill of this kit spawns. The [marketing-abteilung](https:/
 
 Every one of them also lists `StructuredOutput`, the answer channel of `--json-schema` (see Known issues).
 
-**4 skills** (`skills/`):
+**6 skills** (`skills/`):
 
 | Command | Workflow |
 |---|---|
 | `/marketing-kit:adopt` | Onboard a company: gather data sources, analyze website + marketing material, interview for the gaps, generate the business context pack (`.claude/docs/BUSINESS_CONTEXT.md`), scaffold agent memory |
 | `/marketing-kit:funnel <product/goal>` | plan → user approval gate → content for every page → conversion + copy + headline review in parallel → capped fix loop (max 2 rounds, then escalate) → delegation report |
-| `/marketing-kit:content <goal/period>` | plan → user approval gate → scripts → rule check + claim-checker → edit decision and channel copy in parallel → gate again → publish preparation → human release per post → run evaluation → delegation report. Publishes nothing. Side modes: `analyze`, `feedback`, `evaluate` |
-| `/marketing-kit:outreach <goal/period>` | plan → user approval gate → profile reading per lead (one tool-less process each) → volume and versions assigned by code → one message per fitting lead → code check + claim-checker against the offer register → send package → human release, the human sends → run evaluation → delegation report led by "Needed From You". Sends nothing, fetches no profile. Side modes: `replies`, `followup`, `evaluate` |
-| `/marketing-kit:outreach-field <channel> <target>` | day plan → `lead-scout` finds names → `lead-reader` reads profiles and prepares drafts → `outreach-sender` sends released text versions at the channel's pace → replies handled by the orchestrator → run log and report per role (model, effort, result, cost). Acts in the owner's logged-in browser. Side modes: `scout`, `read`, `send`, `report`, `tune` |
+| `/marketing-kit:content <goal/period>` | plan → user approval gate → scripts → rule check + claim-checker → edit decision and channel copy in parallel → localizer for further languages → gate again → publish preparation → human release per post and language → run evaluation → delegation report. Publishes nothing. Side modes: `localize`, `analyze`, `feedback`, `evaluate` |
+| `/marketing-kit:publish <mode> <batch>` | `produce` (video-producer inside a credit cap) → `check` (video-evaluator, blocking) → `release` (the human releases each rendered file) → `post` (publisher, one channel, only the released file and text version) → `insights` (post-insights-reader, then `content analyze`) |
+| `/marketing-kit:outreach <goal/period>` | plan → user approval gate → profile reading per lead (one tool-less process each) → volume and versions assigned by code → one message per fitting lead → code check + claim-checker against the offer register → send package → human release, the human sends → run evaluation → delegation report led by "Needed From You". Sends nothing, fetches no profile. Side modes: `replies`, `followup`, `evaluate` (outreach-evaluator, then performance-analyst and run-evaluator) |
+| `/marketing-kit:outreach-field <channel> <target>` | day plan → `lead-scout` finds names → `lead-reader` reads profiles and prepares drafts → `outreach-sender` sends released text versions at the channel's pace → `partner-conversation` answers replies, follows up and welcomes, `partner-onboarder` takes sign-ups in, `inbox-triage` sorts the mail, the orchestrator handles escalations → `outreach-evaluator` on the counts → run log and report per role (model, effort, result, cost). Acts in the owner's logged-in browser. Side modes: `scout`, `read`, `send`, `replies`, `followup`, `welcome`, `onboard`, `mail`, `evaluate`, `report`, `tune` |
 
 Key rules across the funnel workflow: **the plan is written and user-approved before any content exists**; the three quality gates are never optional and must all end at PASS; product facts and proof are never invented — they trace to the business context pack's Proof Library, or ship as `<!-- VERIFY: ... -->` items the user confirms.
 

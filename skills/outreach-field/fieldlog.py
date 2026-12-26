@@ -2,7 +2,7 @@
 """Run log of the field agents of /marketing-kit:outreach-field: who ran on which model and effort, what each run
 handled, and what came of it one step later. Python 3.9+, standard library only.
 
-    fieldlog.py start   --run R --role scout|reader|writer|sender --model M --effort E [--note TEXT]
+    fieldlog.py start   --run R --role scout|reader|writer|sender|conversation|onboarder|triage|evaluator --model M --effort E [--note TEXT]
     fieldlog.py event   --run R --result RESULT [--item ID] [--detail TEXT]
     fieldlog.py outcome --item ID --result answered_yes|answered_no|signed_up|complaint [--detail TEXT]
     fieldlog.py finish  --run R [--tokens N] [--tool-uses N] [--duration-s N] [--note TEXT]
@@ -14,6 +14,10 @@ Results per role:
     reader: A | drop | unclear | skipped
     writer: approved | rewritten | rejected   (the model that writes or checks every sentence a person will read)
     sender: sent | skipped | guard | error
+    conversation: answered | followed_up | skipped | escalated | guard | error   (replies and follow-ups in existing threads)
+    onboarder: onboarded | escalated | skipped | error
+    triage: routed | ignored | escalated
+    evaluator: no events; it reads the report and the ledger
 The orchestrator writes an outcome when a person answers or signs up, or complains about the message.
 
 The report judges each role by the step after it: a scout by the share of its names a reader kept, a reader by
@@ -43,7 +47,8 @@ CREATE INDEX IF NOT EXISTS events_item ON events(item);
 CREATE INDEX IF NOT EXISTS events_run ON events(run_id);
 CREATE INDEX IF NOT EXISTS outcomes_item ON outcomes(item);
 """
-EVENTS = ("search", "found", "A", "drop", "unclear", "skipped", "approved", "rewritten", "rejected", "sent", "guard", "error")
+EVENTS = ("search", "found", "A", "drop", "unclear", "skipped", "approved", "rewritten", "rejected", "sent", "guard", "error",
+          "answered", "followed_up", "escalated", "onboarded", "routed", "ignored")
 OUTCOMES = ("answered_yes", "answered_no", "signed_up", "complaint")
 
 
@@ -150,6 +155,23 @@ def cmd_report(con, args):
             pace, units = (f"{(ok + new + no) / h:.0f} drafts" if h else "-"), ok + new
             after = (f"answers {got['answered'] + got2['answered']}, yes {got['yes'] + got2['yes']}, "
                      f"complaints {got['complaints'] + got2['complaints']}")
+        elif run["role"] == "conversation":
+            ans, fol = count.get("answered", 0), count.get("followed_up", 0)
+            got = outcomes_of(con, run["run_id"], "answered")
+            got2 = outcomes_of(con, run["run_id"], "followed_up")
+            result = (f"{ans} answered, {fol} followed up, {count.get('skipped', 0)} skipped, "
+                      f"{count.get('escalated', 0)} to the owner, {count.get('guard', 0)} check stops")
+            pace, units = (f"{(ans + fol) / h:.0f} messages" if h else "-"), ans + fol
+            after = (f"sign-ups {got['yes'] + got2['yes']} (yes or signed up after it), "
+                     f"complaints {got['complaints'] + got2['complaints']}")
+        elif run["role"] in ("onboarder", "triage"):
+            done = count.get("onboarded", 0) + count.get("routed", 0)
+            result = (f"{done} handled, {count.get('ignored', 0)} ignored, {count.get('escalated', 0)} to the owner, "
+                      f"{count.get('error', 0)} errors")
+            pace, units = (f"{done / h:.0f} items" if h else "-"), done
+            after = "-"
+        elif run["role"] == "evaluator":
+            result, pace, units, after = "report", "-", 0, "-"
         else:
             sent_n = count.get("sent", 0)
             got = outcomes_of(con, run["run_id"], "sent")
@@ -166,7 +188,7 @@ def main():
     sub = parser.add_subparsers(dest="command", required=True)
     p = sub.add_parser("start")
     p.add_argument("--run", required=True)
-    p.add_argument("--role", required=True, choices=("scout", "reader", "writer", "sender"))
+    p.add_argument("--role", required=True, choices=("scout", "reader", "writer", "sender", "conversation", "onboarder", "triage", "evaluator"))
     p.add_argument("--model", required=True)
     p.add_argument("--effort", required=True)
     p.add_argument("--note")

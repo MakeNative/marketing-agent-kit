@@ -4,6 +4,7 @@ description: "Use this agent to turn one planned post into a speakable script: s
 tools: Read, Grep, Glob, StructuredOutput
 disallowedTools: Write, Edit, NotebookEdit, Bash, WebFetch, WebSearch
 model: opus
+effort: xhigh
 color: green
 ---
 
